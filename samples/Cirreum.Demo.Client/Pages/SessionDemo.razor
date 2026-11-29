@@ -1,0 +1,134 @@
+@page "/session-demo"
+@using Cirreum.Demo.Client.Samples
+@using Cirreum.State
+@implements IDisposable
+@inject ISessionManager Session
+@inject SessionOptions Options
+@inject IStateManager StateManager
+
+<PageTitle>Session</PageTitle>
+
+<h1>Session</h1>
+
+<p class="text-body-secondary">
+	Session monitoring with limits short enough to watch. The demo has no identity provider, so
+	the buttons below stand in for signing in and out.
+</p>
+
+<div class="card mb-3">
+	<div class="card-header">Limits in force</div>
+	<div class="card-body">
+		<table class="table table-sm mb-0">
+			<thead>
+				<tr><th>Limit</th><th>Timeout</th><th>Warning</th><th>Measured from</th></tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td>Idle</td>
+					<td>@Describe(Options.Idle?.Timeout)</td>
+					<td>@Describe(Options.Idle?.Warning)</td>
+					<td>the last activity</td>
+				</tr>
+				<tr>
+					<td>Absolute</td>
+					<td>@Describe(Options.Absolute?.Timeout)</td>
+					<td>@Describe(Options.Absolute?.Warning)</td>
+					<td>sign-in</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+</div>
+
+<div class="card mb-3">
+	<div class="card-header">The session now</div>
+	<div class="card-body">
+		<p class="mb-2">
+			<button type="button" class="btn btn-primary" @onclick="SignIn">Simulate sign-in</button>
+			<button type="button" class="btn btn-secondary ms-2" @onclick="SignOut">Simulate sign-out</button>
+		</p>
+		<dl class="row mb-0">
+			<dt class="col-sm-3">Status</dt>
+			<dd class="col-sm-9"><span class="badge @StatusClass">@Session.Status</span></dd>
+			<dt class="col-sm-3">Limit</dt>
+			<dd class="col-sm-9">@Session.Limit</dd>
+			<dt class="col-sm-3">Time remaining</dt>
+			<dd class="col-sm-9">@Describe(Session.TimeRemaining)</dd>
+		</dl>
+	</div>
+</div>
+
+<div class="card mb-3">
+	<div class="card-header">Things to try</div>
+	<div class="card-body">
+		<ol class="mb-0">
+			<li>Sign in, then leave the page alone. The warning opens when the idle limit is near.</li>
+			<li>Move the pointer over the warning, type, or press Escape. It stays until a button is chosen.</li>
+			<li>Choose "Stay signed in", then keep moving the pointer now and then. The session stays active until the absolute limit warns, as a notice you can close.</li>
+			<li>Let either limit run out. You are sent to the sign-out page.</li>
+			<li>Sign in, wait a little, and reload the page. Sign in again: the session resumes where it was.</li>
+		</ol>
+	</div>
+</div>
+
+<div class="card">
+	<div class="card-header">What has happened</div>
+	<div class="card-body">
+		@if (_log.Count == 0) {
+			<span class="text-body-secondary">Nothing yet.</span>
+		} else {
+			<pre class="mb-0">@string.Join("\n", _log)</pre>
+		}
+	</div>
+</div>
+
+@code {
+
+	private readonly List<string> _log = [];
+	private Timer? _ticker;
+
+	private string StatusClass => Session.Status switch {
+		SessionStatus.Active => "text-bg-success",
+		SessionStatus.Warning => "text-bg-warning",
+		SessionStatus.Expired => "text-bg-danger",
+		_ => "text-bg-secondary"
+	};
+
+	protected override void OnInitialized() {
+		Session.StatusChanged += this.OnStatusChanged;
+		Session.SessionStarted += this.OnSessionStarted;
+		Session.SessionExpired += this.OnSessionExpired;
+		_ticker = new Timer(_ => this.InvokeAsync(this.StateHasChanged), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+	}
+
+	private void SignIn() => StateManager.NotifySubscribers<IUserState>(new DemoSessionUser(signedIn: true));
+
+	private void SignOut() => StateManager.NotifySubscribers<IUserState>(new DemoSessionUser(signedIn: false));
+
+	private void OnStatusChanged(SessionStatus status) => this.Record($"Status is {status}");
+
+	private void OnSessionStarted() => this.Record("Session started");
+
+	private void OnSessionExpired(SessionLimit limit) => this.Record($"Session expired: {limit} limit reached");
+
+	private void Record(string what) {
+		_log.Add($"{DateTime.Now:HH:mm:ss}  {what}");
+		this.InvokeAsync(this.StateHasChanged);
+	}
+
+	private static string Describe(TimeSpan? duration) => duration switch {
+		null => "not set",
+		{ TotalSeconds: < 1 } => "—",
+		{ TotalMinutes: < 1 } value => $"{value.Seconds} s",
+		{ } value when value.Seconds == 0 => $"{(int)value.TotalMinutes} min",
+		{ } value => $"{(int)value.TotalMinutes} min {value.Seconds} s"
+	};
+
+	public void Dispose() {
+		Session.StatusChanged -= this.OnStatusChanged;
+		Session.SessionStarted -= this.OnSessionStarted;
+		Session.SessionExpired -= this.OnSessionExpired;
+		_ticker?.Dispose();
+	}
+
+}

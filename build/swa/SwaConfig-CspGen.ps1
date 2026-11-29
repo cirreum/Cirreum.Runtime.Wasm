@@ -34,6 +34,7 @@ $ErrorActionPreference = "Stop"
 #   CSP0011  valueless directive given sources
 #   CSP0012  single-value directive replaced rather than unioned
 #   CSP0013  unknown quoted keyword
+#   CSP0014  template has no placeholder for the generated policy
 #   CSP0901  unquoted keyword (error)
 #   CSP0902  generated config is not valid JSON (error)
 #   CSP0903  placeholder survived generation (error)
@@ -492,6 +493,20 @@ if ($cspEnabled) {
     }
 
     $csp = Flatten-Csp $merged
+
+    # A template of the app's own that carries no placeholder gives the generated policy
+    # nowhere to go. The build would pass and the site would deploy without it.
+    if (!$templateContent.Contains($Placeholder)) {
+        $ownHeader = [regex]::IsMatch($templateContent, '(?i)"content-security-policy(-report-only)?"\s*:')
+        $consequence = if ($ownHeader) {
+            "The Content-Security-Policy written in the template ships as it is, and the app and environment policy files have no effect."
+        } else {
+            "The site will be deployed with no Content-Security-Policy."
+        }
+        Write-CspWarning "CSP0014" $Template ("The template has no '$Placeholder' placeholder, so the generated policy is not written. " +
+            "$consequence Add `"Content-Security-Policy`": `"$Placeholder`" to globalHeaders, or set CirreumGenerateCsp=false if that is intended.")
+    }
+
     $templateContent = $templateContent.Replace($Placeholder, $csp)
 
     Write-Host "CSP generated:"

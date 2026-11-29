@@ -1,4 +1,4 @@
-﻿namespace Cirreum.Components.Validation;
+namespace Cirreum.Components.Validation;
 
 using FluentValidation;
 using FluentValidation.Internal;
@@ -80,20 +80,9 @@ public class FluentValidationValidator : ComponentBase, IDisposable {
 		var hasErrors = false;
 		var hasWarnings = false;
 
-		var fieldIdProvider = this._originalEditContext.Model as IFieldIdentifierProvider;
 		foreach (var error in validationResult.Errors) {
 
-			FieldIdentifier? identifier = null;
-			if (fieldIdProvider is not null) {
-				identifier = fieldIdProvider.GetFieldIdentifier(error.PropertyName);
-			}
-			if (!identifier.HasValue) {
-				identifier = new FieldIdentifier(this._originalEditContext.Model, error.PropertyName);
-			}
-			if (!identifier.HasValue) {
-				continue;
-			}
-			this._messageStore.Add(identifier.Value, error.ErrorMessage);
+			this._messageStore.Add(this.IdentifyField(error.PropertyName), error.ErrorMessage);
 
 			if (error.Severity == Severity.Error) {
 				hasErrors = true;
@@ -119,6 +108,15 @@ public class FluentValidationValidator : ComponentBase, IDisposable {
 		}
 
 		var fieldIdentifier = args.FieldIdentifier;
+
+		// A field can belong to an object other than the form's model: one nested in it, a
+		// row in a list it holds, or the input itself when it was given no ValueExpression.
+		// The validator has rules for the form's model only, and throws if handed anything else.
+		if (!this._validator.CanValidateInstancesOfType(fieldIdentifier.Model.GetType())) {
+			this.ValidateFieldThroughModel(fieldIdentifier);
+			return;
+		}
+
 		var propertyChain = new PropertyChain();
 		var selector = new MemberNameValidatorSelector([fieldIdentifier.FieldName]);
 
@@ -154,6 +152,63 @@ public class FluentValidationValidator : ComponentBase, IDisposable {
 			hasWarnings,
 			hasErrors || (this.TreatWarningsAsErrors && hasWarnings)
 		));
+	}
+
+	/// <summary>
+	/// Validates a field that belongs to an object other than the form's model, by validating
+	/// the model and keeping what was found for that field.
+	/// </summary>
+	/// <remarks>
+	/// The model's validator is where the rules for the objects inside it are — a child
+	/// validator, a rule for each item of a list — and it is what a submit runs. Using it here
+	/// means a field shows the same message while it is edited as when the form is submitted.
+	/// A field the model's rules do not reach gets no message.
+	/// </remarks>
+	private void ValidateFieldThroughModel(FieldIdentifier fieldIdentifier) {
+		if (this._validator == null || this._originalEditContext == null) {
+			return;
+		}
+
+		this._messageStore.Clear(fieldIdentifier);
+		var context = new ValidationContext<object>(this._originalEditContext.Model);
+		var validationResult = this._validator.Validate(context);
+
+		var hasErrors = false;
+		var hasWarnings = false;
+
+		foreach (var error in validationResult.Errors) {
+			if (!this.IdentifyField(error.PropertyName).Equals(fieldIdentifier)) {
+				continue;
+			}
+			this._messageStore.Add(fieldIdentifier, error.ErrorMessage);
+
+			if (error.Severity == Severity.Error) {
+				hasErrors = true;
+			} else if (error.Severity == Severity.Warning) {
+				hasWarnings = true;
+			}
+		}
+
+		this._originalEditContext.NotifyValidationStateChanged();
+
+		this.OnValidationStateChanged.InvokeAsync(new ValidationSeverityResult(
+			hasErrors,
+			hasWarnings,
+			hasErrors || (this.TreatWarningsAsErrors && hasWarnings)
+		));
+	}
+
+	/// <summary>
+	/// Finds the field a failure's property path refers to: the one the model says it is, when
+	/// the model keeps its own fields, and otherwise the one the path leads to.
+	/// </summary>
+	private FieldIdentifier IdentifyField(string propertyPath) {
+		var model = this._originalEditContext!.Model;
+		if (model is IFieldIdentifierProvider provider
+			&& provider.GetFieldIdentifier(propertyPath) is { } identifier) {
+			return identifier;
+		}
+		return ValidationFieldResolver.Resolve(model, propertyPath);
 	}
 
 	public void Dispose() {

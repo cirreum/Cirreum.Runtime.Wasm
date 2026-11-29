@@ -14,6 +14,7 @@
 	<div class="col">
 		<fieldset>
 			<Switch @bind-Value="IsCollapsable" Label="Collapsable"></Switch>
+			<Switch @bind-Value="CollapseButtonAtStart" Label="Collapse Button At Start" Disabled=@(!IsCollapsable)></Switch>
 			<Switch @bind-Value="ShowClipboard" Label="Include Clipboard"></Switch>
 			<Switch @bind-Value="ShowFooter" Label="Show Footer"></Switch>
 			<Switch @bind-Value="ShowFooterWhenCollapsed" Label="Show Footer When Collapsed" Disabled=@(!IsCollapsable)></Switch>
@@ -25,6 +26,7 @@
 	<div class="col">
 		<CollapseCard Title="Legal Description"
 					  Collapsable="IsCollapsable"
+					  CollapseButtonPlacement="@(CollapseButtonAtStart ? CollapseButtonPlacement.Start : CollapseButtonPlacement.End)"
 					  ShowCopyButton="ShowClipboard"
 					  ClipboardText="@clipboardText"
 					  ShowFooter="ShowFooter"
@@ -660,6 +662,7 @@
 	}
 
 	bool IsCollapsable { get; set; }
+	bool CollapseButtonAtStart { get; set; }
 	bool ShowFooter { get; set; }
 	bool ShowFooterWhenCollapsed { get; set; }
 	bool ShowClipboard { get; set; }

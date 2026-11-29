@@ -24,6 +24,8 @@ public static class Routes {
 	public const string SimpleGrid = "simple-grid";
 	public const string UtilComponents = "utility-components";
 	public const string ClientAuth = "client-authorization";
+	public const string ValidationDemo = "validation-demo";
+	public const string SessionDemo = "session-demo";
 
 	// Navigation metadata
 	public static readonly List<NavRoute> MainNavRoutes = [
@@ -37,6 +39,8 @@ public static class Routes {
 		new("/profile-card-test", "person-vcard", "Profile Card"),
 		new("/profile-card-debug", "bug", "Profile Debug"),
 		new(Forms, "check-square", "Forms"),
+		new(ValidationDemo, "ui-checks", "Validation"),
+		new(SessionDemo, "hourglass-split", "Session"),
 		new(ViewModels, "diagram-3", "View Models"),
 		new(UtilComponents, "window-stack", "Misc"),
 		new(EmptyData, "graph-down", "Empty Data"),

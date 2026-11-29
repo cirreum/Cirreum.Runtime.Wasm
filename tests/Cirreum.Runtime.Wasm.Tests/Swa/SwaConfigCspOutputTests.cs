@@ -60,6 +60,56 @@ public sealed class SwaConfigCspOutputTests : IDisposable {
 
 	[Theory]
 	[MemberData(nameof(Shells))]
+	public void Template_without_the_placeholder_warns_with_CSP0014_that_no_policy_ships(string shell) {
+		var result = this._runner.Run(shell, template:
+			"""
+			{ "globalHeaders": { "Strict-Transport-Security": "max-age=31536000" } }
+			""");
+
+		result.ExitCode.Should().Be(0, result.StdOut);
+		result.WarningCodes.Should().Equal("CSP0014");
+		result.StdOut.Should().Contain("deployed with no Content-Security-Policy");
+		result.Csp.Should().BeNull();
+		result.OutputExists.Should().BeTrue("the rest of the config is still generated");
+	}
+
+	[Theory]
+	[MemberData(nameof(Shells))]
+	public void Template_with_its_own_policy_and_no_placeholder_warns_that_the_policy_files_have_no_effect(string shell) {
+		var result = this._runner.Run(shell, appPolicy: "connect-src https://api.example.com;", template:
+			"""
+			{ "globalHeaders": { "content-security-policy": "default-src 'self'" } }
+			""");
+
+		result.ExitCode.Should().Be(0, result.StdOut);
+		result.WarningCodes.Should().Equal("CSP0014");
+		result.StdOut.Should().Contain("policy files have no effect");
+		result.OutputText.Should().Contain("default-src 'self'").And.NotContain("api.example.com");
+	}
+
+	[Theory]
+	[MemberData(nameof(Shells))]
+	public void Template_with_the_placeholder_does_not_warn(string shell) {
+		var result = this._runner.Run(shell);
+
+		result.ExitCode.Should().Be(0, result.StdOut);
+		result.WarningCodes.Should().NotContain("CSP0014");
+	}
+
+	[Theory]
+	[MemberData(nameof(Shells))]
+	public void Template_without_the_placeholder_does_not_warn_when_csp_generation_is_off(string shell) {
+		var result = this._runner.Run(shell, generateCsp: false, template:
+			"""
+			{ "globalHeaders": { "Strict-Transport-Security": "max-age=31536000" } }
+			""");
+
+		result.ExitCode.Should().Be(0, result.StdOut);
+		result.WarningCodes.Should().BeEmpty();
+	}
+
+	[Theory]
+	[MemberData(nameof(Shells))]
 	public void Invalid_json_fails_generation_with_CSP0902(string shell) {
 		var result = this._runner.Run(shell, template: """{ "globalHeaders": { "Content-Security-Policy": "__CSP__" }""");
 

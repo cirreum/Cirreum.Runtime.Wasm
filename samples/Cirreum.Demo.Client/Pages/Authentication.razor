@@ -1,7 +1,8 @@
 ﻿@page "/authentication/{action}"
 @using Cirreum.Runtime.Security
-@using Microsoft.AspNetCore.Components.WebAssembly.Authentication
 @inject ClientUser clientUser
+@inject Cirreum.State.IStateManager StateManager
+@inject IActivityState Activity
 
 <div style="padding: 2rem; font-family: monospace;">
 	<h3>Fake Authentication</h3>
@@ -29,6 +30,7 @@
 
 	private string _status = "Waiting...";
 	private string _returnUrl = "/";
+	private bool _loggedOut;
 
 	protected override void OnInitialized() {
 		// NavigateToLogin encodes the return URL in the query string as returnUrl
@@ -37,6 +39,15 @@
 		var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
 		_returnUrl = query["returnUrl"] ?? "/";
 		Console.WriteLine($"[FakeAuth] Action={Action}, ReturnUrl={_returnUrl}");
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender) {
+		// A real identity provider signs the user out and comes back without being asked.
+		// The splash shown over this page while it does also covers the button below.
+		if (firstRender && Action == "logout") {
+			await Task.Delay(1500);
+			await this.SimulateLogout();
+		}
 	}
 
 	private async Task SimulateLoginSuccess() {
@@ -60,9 +71,20 @@
 	}
 
 	private async Task SimulateLogout() {
+		if (_loggedOut) {
+			return;
+		}
+		_loggedOut = true;
 		_status = "Logging out...";
+		this.StateHasChanged();
 		clientUser.SetAnonymous();
+		// As the real sign-out does: tell everything that follows the user that there is none.
+		// Without it the session stays expired and the user is sent straight back here.
+		StateManager.NotifySubscribers<IUserState>(clientUser);
 		await Task.Delay(800);
+		// The framework shows "Logging out..." from the moment this page is reached and ends
+		// it on the page a real sign-out finishes at. This one never goes there.
+		Activity.ResetTasks();
 		Navigation.NavigateTo("/");
 	}
 

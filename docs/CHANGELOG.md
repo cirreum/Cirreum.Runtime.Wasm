@@ -7,6 +7,83 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-11-29
+
+### Breaking
+
+- **`SessionActivityMonitor` is removed.** `AddSessionMonitoring()` now watches the page for
+  activity itself (`Cirreum.Services.Wasm` 2.0.0), so there is nothing for the component to do.
+  Remove `<SessionActivityMonitor />` from the root component. Its parameters — `AutoStart`, the
+  throttle settings, `UseStageBasedThrottling`, and the `OnActivityDetected`,
+  `OnMonitorStarted`, and `OnMonitorStopped` callbacks — go with it; whether input counts is
+  `SessionOptions.Idle.TrackUserActivity`.
+- **`SessionExpirationDialog` warns before the session ends, not after.** It opened when the
+  session expired and counted down `AutoLogoutSeconds` to a sign-out. It now opens when the
+  session enters its warning period, counts down the time that remains, and signs the user out
+  when the session expires. `ShowCountdown`, `AutoLogoutSeconds`, `CustomTimeoutMessage`, and the
+  public `ShowDialog()` and `HideDialog()` methods are removed; the length of the countdown is
+  the limit's `Warning` in `SessionOptions`.
+- **The dialog's button texts default to "Stay signed in" and "Sign out".** They were
+  "Continue" and "Logout". `ContinueButtonText` and `LogoutButtonText` keep their names.
+- **Session options changed shape** in `Cirreum.Services.Wasm` 2.0.0: limits are configured as
+  `SessionOptions.Idle` and `SessionOptions.Absolute`. See that package's migration guide.
+
+### Added
+
+- **`SessionExpirationDialog` messages** — `IdleWarningMessage`, `AbsoluteWarningMessage`, and
+  `ExpiredMessage`, one for each thing the dialog can be telling the user.
+- **A notice for the absolute limit.** A session about to reach its absolute limit shows a notice
+  with the time remaining that the user can dismiss (`DismissButtonText`, default "OK") and
+  carry on working, since nothing they do extends it.
+
+- **`CSP0014` — a template with no placeholder.** A custom `staticwebapp.config.template.json`
+  that does not carry the `__CSP__` placeholder gives the generated policy nowhere to go: the
+  build passed and the site deployed with the template's own header, or with none. Generation
+  now warns, saying which of the two will happen. As with the other codes, `NoWarn` accepts it
+  and `WarningsAsErrors` makes it fatal.
+
+### Changed
+
+- **An idle warning has to be answered.** While the dialog shows an idle warning, moving the
+  pointer, typing, and HTTP calls do not extend the session; "Stay signed in" does. The dialog
+  cannot be closed with Escape, by clicking outside it, or from its header.
+- **The dialog acts on the session as it finds it.** A dialog created while the session is
+  already warning or expired — after a reload, for example — shows the warning or signs the user
+  out, where it previously waited for an event that had already been raised.
+- **An expired session is acted on until the user is signed out.** If the sign-out does not
+  complete, the next page the user reaches sends them to it again.
+- **Continuing after expiry is offered for an idle expiry only.** With
+  `ExpiryBehavior = AllowContinue`, a session that reached its absolute limit signs the user out.
+
+### Fixed
+
+- **`FluentValidationValidator` threw when a field of another object changed.** Field validation
+  handed whatever object the changed field belonged to to the validator for the form's model,
+  which throws for any other type (`Cannot validate instances of type …`). Two ordinary forms
+  reached it: an input bound to an object inside the model — a nested object, or a row in a
+  list (`@bind-Value="entry.On"`) — and an input given `Value` and `ValueChanged` with no
+  `ValueExpression`, whose field is on the input itself.
+- **Fields of objects inside the model are validated as they are edited.** When such a field
+  changes, the model is validated with its own validator and the field shows what that found for
+  it: the rules the model declares for a nested object or for each item of a list. A field those
+  rules do not reach, or one that belongs to no part of the model, gets no message.
+- **A failure on a nested property is shown on its input.** Validating the whole form filed a
+  failure such as `Owner.Email` or `Options[1].Label` on the form's model under that path, where
+  no input or `ValidationMessage` looks for it. It is now filed on the object that owns the
+  property — the field the input identifies — so it appears beside the input, and a field shows
+  the same message when it is edited as when the form is submitted. A model that implements
+  `IFieldIdentifierProvider` still decides its own fields. A failure on a list element itself
+  (`Tags[0]`) stays on the model under its path.
+
+### Updated
+
+- **`Cirreum.Services.Wasm`** — `1.1.11` → `2.0.0`.
+- Updated NuGet packages (.NET 10.0.15 servicing wave).
+
+### Migration
+
+See [MIGRATION-v5.md](MIGRATION-v5.md).
+
 ## [4.1.0] - 2026-10-27
 
 ### Added

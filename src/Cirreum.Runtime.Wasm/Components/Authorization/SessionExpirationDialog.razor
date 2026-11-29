@@ -3,23 +3,30 @@
 <Dialog @ref="_dialogRef"
 		Title="User Session"
 		TitleIcon="bi bi-person-lock text-info"
-		Options="@DialogOptions">
+		Options="@DialogOptions"
+		VisibleChanged="OnDialogVisibleChanged">
 	<div class="dialog-body">
 		<div class="px-3">
-			<p>@_displayMessage</p>
+			<p>@Message</p>
 
-			@if (ShowCountdown && _remainingSeconds > 0) {
-				<div class="alert alert-warning mt-3">
+			@if (!ShowsExpired) {
+				<div class="alert alert-warning mt-3" role="timer" aria-live="off">
 					<i class="bi bi-clock"></i>
-					Auto-logout in <strong>@_remainingSeconds</strong> seconds
+					Time remaining: <strong>@Countdown</strong>
 				</div>
 			}
 		</div>
 	</div>
 	<div class="dialog-buttons">
-		<button type="button" class="btn btn-primary" @onclick="HandleContinue">
-			@ContinueButtonText
-		</button>
+		@if (ShowsAbsoluteWarning) {
+			<button type="button" class="btn btn-primary" @onclick="HandleDismiss">
+				@DismissButtonText
+			</button>
+		} else {
+			<button type="button" class="btn btn-primary" @onclick="HandleContinue">
+				@ContinueButtonText
+			</button>
+		}
 		<button type="button" class="btn btn-secondary" @onclick="HandleLogout">
 			@LogoutButtonText
 		</button>

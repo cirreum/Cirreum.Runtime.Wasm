@@ -124,10 +124,16 @@ await builder.BuildAndRunAsync();
   
 ### Session Monitoring
 
+Session monitoring is enabled with `AddSessionMonitoring()`, which also watches the page for
+activity. Place the dialog once, in the root component, to prompt the user and sign them out:
+
 ```razor
-<!-- Monitor user activity and session expiration -->
-<SessionActivityMonitor WarningMinutes="5" />
+<!-- Warns before the session ends; signs out when it has -->
+<SessionExpirationDialog />
 ```
+
+A warning for the idle limit has to be answered with one of its buttons — moving the pointer
+over it does not dismiss it. A warning for the absolute limit is a notice the user can close.
 
 ### Azure Static Web Apps configuration
 
@@ -183,6 +189,7 @@ attributed to the policy file and directive that made them:
 | `CSP0011` | sources to a valueless directive such as `upgrade-insecure-requests` |
 | `CSP0012` | a second `report-to` value — the higher-precedence one replaced the lower |
 | `CSP0013` | a quoted keyword the specification does not define — browsers ignore it |
+| `CSP0014` | a custom `staticwebapp.config.template.json` with no `__CSP__` placeholder — the generated policy is not written, and the site ships with the template's own header or with none |
 | `CSP0101` | *(targets)* environment overlay files exist but no environment was resolved |
 | `CSP0102` | *(targets)* an environment resolved but its overlay file is missing |
 

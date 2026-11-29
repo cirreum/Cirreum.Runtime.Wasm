@@ -1,0 +1,108 @@
+@page "/validation-demo"
+@using Cirreum.Demo.Client.Samples
+
+<PageTitle>Validation</PageTitle>
+
+<h1>Validation</h1>
+
+<p class="text-body-secondary">
+	One validator for the form's model, whose rules reach into a nested object and each row of a
+	list. A message appears beside a field when you leave it, and the same messages appear when
+	you submit.
+</p>
+
+@* Keyed, so that Reset builds a new form: the validator belongs to one edit context for its life. *@
+<EditForm @key="_editContext" EditContext="_editContext" OnValidSubmit="OnValidSubmit" OnInvalidSubmit="OnInvalidSubmit">
+
+	<FluentValidationValidator />
+
+	<div class="card mb-3">
+		<div class="card-header">A property of the model</div>
+		<div class="card-body">
+			<label class="form-label" for="feed-name">Name</label>
+			<InputText id="feed-name" class="form-control" @bind-Value="_model.Name" />
+			<ValidationMessage For="() => _model.Name" class="text-danger small" />
+		</div>
+	</div>
+
+	<div class="card mb-3">
+		<div class="card-header">A property of a nested object <code>Owner.Email</code></div>
+		<div class="card-body">
+			<label class="form-label" for="owner-email">Owner email</label>
+			<InputText id="owner-email" class="form-control" @bind-Value="_model.Owner.Email" />
+			<ValidationMessage For="() => _model.Owner.Email" class="text-danger small" />
+		</div>
+	</div>
+
+	<div class="card mb-3">
+		<div class="card-header">Rows of a list <code>Options[n].Label</code>, <code>Options[n].On</code></div>
+		<div class="card-body">
+			@for (var i = 0; i < _model.Options.Count; i++) {
+				var option = _model.Options[i];
+				var number = i + 1;
+				<div class="row g-2 align-items-start mb-2">
+					<div class="col-8">
+						<InputText class="form-control" placeholder="@($"Label {number}")" aria-label="@($"Label {number}")" @bind-Value="option.Label" />
+						<ValidationMessage For="() => option.Label" class="text-danger small" />
+					</div>
+					<div class="col-4 pt-2">
+						@* A checkbox bound to a row: its field belongs to the row, and no rule reaches it. *@
+						<Checkbox @bind-Value="option.On" Label="On" Inline="true" />
+					</div>
+				</div>
+			}
+
+			@* A checkbox given a value and a callback but no expression: its field belongs to the
+			   checkbox itself, not to any part of the model. *@
+			<Checkbox Value="@AllOn" ValueChanged="SetAllOn" Label="Turn every row on" />
+		</div>
+	</div>
+
+	<button type="submit" class="btn btn-primary">Submit</button>
+	<button type="button" class="btn btn-secondary ms-2" @onclick="Reset">Reset</button>
+
+	@if (_outcome is not null) {
+		<div class="alert @(_valid ? "alert-success" : "alert-warning") mt-3" role="status">@_outcome</div>
+	}
+
+	<div class="mt-3">
+		<h2 class="h6">Everything the form currently reports</h2>
+		<ValidationSummary />
+	</div>
+
+</EditForm>
+
+@code {
+
+	private DemoFeed _model = new();
+	private EditContext _editContext = default!;
+	private string? _outcome;
+	private bool _valid;
+
+	private bool AllOn => _model.Options.All(option => option.On);
+
+	protected override void OnInitialized() => this.Reset();
+
+	private void SetAllOn(bool on) {
+		foreach (var option in _model.Options) {
+			option.On = on;
+		}
+	}
+
+	private void OnValidSubmit() {
+		_valid = true;
+		_outcome = "The form is valid.";
+	}
+
+	private void OnInvalidSubmit() {
+		_valid = false;
+		_outcome = "The form has errors. Each is shown beside its field.";
+	}
+
+	private void Reset() {
+		_model = new();
+		_editContext = new EditContext(_model);
+		_outcome = null;
+	}
+
+}

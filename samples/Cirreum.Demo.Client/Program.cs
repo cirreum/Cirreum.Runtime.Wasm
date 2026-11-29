@@ -135,6 +135,23 @@ builder.Services.AddScoped<UserSessionViewModel>();
 builder.Services.AddScoped<IMermaidService, MermaidService>();
 builder.Services.AddIntrospection();
 
+// The validator behind the Validation demo page
+builder.Services.AddScoped<FluentValidation.IValidator<Cirreum.Demo.Client.Samples.DemoFeed>, Cirreum.Demo.Client.Samples.DemoFeedValidator>();
+
+// Session monitoring, with limits short enough to watch on the Session demo page.
+// An application registers it on its authentication builder instead: .AddSessionMonitoring()
+builder.Services.AddSessionMonitoring(options => {
+	options.Idle = new() {
+		Timeout = TimeSpan.FromMinutes(1),
+		Warning = TimeSpan.FromSeconds(30),
+		TrackApiCalls = false
+	};
+	options.Absolute = new() {
+		Timeout = TimeSpan.FromMinutes(5),
+		Warning = TimeSpan.FromMinutes(1)
+	};
+});
+
 //builder.Services.AddScoped<IInitializable, TestInit>();
 
 // ******************************************************************************
