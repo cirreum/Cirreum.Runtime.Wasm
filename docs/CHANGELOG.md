@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.2] - 2026-11-30
+
+### Fixed
+
+- **An application that never called `AddClientState` could not start.** The runtime's own
+  services — theming, the initialization orchestrator, the document state, the session manager —
+  are built on client state, and only the application's `AddClientState` call registered it.
+  Without that call the host failed with a list of services it could not construct. The runtime
+  now registers client state itself. Every registration is a try-add, so what an application
+  registers through its own `AddClientState`, before or after, stands; an application that
+  calls it only to register its own state is unaffected.
+
+### Updated
+
+- The registrations every application receives are now made in one internal method, so the test
+  suite can build and validate an application's container with and without optional features
+  such as session monitoring.
+
 ## [5.0.1] - 2026-11-30
 
 ### Updated

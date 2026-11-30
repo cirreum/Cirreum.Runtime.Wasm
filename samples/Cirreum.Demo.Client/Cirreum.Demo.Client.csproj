@@ -7,6 +7,15 @@
 		<OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
 	</PropertyGroup>
 
+	<!-- Session monitoring is an opt-in feature, and most applications do not opt in. Set this
+	     to false (here, or with -p:DemoSessionMonitoring=false) to run the demo as one of
+	     those: it must still start. Check both before releasing a change to startup or to
+	     what the runtime registers. -->
+	<PropertyGroup>
+		<DemoSessionMonitoring Condition="'$(DemoSessionMonitoring)' == ''">true</DemoSessionMonitoring>
+		<DefineConstants Condition="'$(DemoSessionMonitoring)' == 'true'">$(DefineConstants);DEMO_SESSION_MONITORING</DefineConstants>
+	</PropertyGroup>
+
 	<ItemGroup>
 	  <Content Include="Properties\csp.Development.policy" />
 	  <Content Include="Properties\csp.Production.policy" />

@@ -140,6 +140,8 @@ builder.Services.AddScoped<FluentValidation.IValidator<Cirreum.Demo.Client.Sampl
 
 // Session monitoring, with limits short enough to watch on the Session demo page.
 // An application registers it on its authentication builder instead: .AddSessionMonitoring()
+// Left out when the project is built with DemoSessionMonitoring=false (see the project file).
+#if DEMO_SESSION_MONITORING
 builder.Services.AddSessionMonitoring(options => {
 	options.Idle = new() {
 		Timeout = TimeSpan.FromMinutes(1),
@@ -151,6 +153,7 @@ builder.Services.AddSessionMonitoring(options => {
 		Warning = TimeSpan.FromMinutes(1)
 	};
 });
+#endif
 
 //builder.Services.AddScoped<IInitializable, TestInit>();
 

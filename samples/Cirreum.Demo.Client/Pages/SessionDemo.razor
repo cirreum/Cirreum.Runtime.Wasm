@@ -15,6 +15,13 @@
 	the buttons below stand in for signing in and out.
 </p>
 
+@if (!Options.Enabled) {
+	<div class="alert alert-warning" role="alert" data-testid="session-off">
+		Session monitoring is off in this build (<code>DemoSessionMonitoring=false</code>). The
+		session stays <code>Inactive</code> and nothing below starts one.
+	</div>
+}
+
 <div class="card mb-3">
 	<div class="card-header">Limits in force</div>
 	<div class="card-body">

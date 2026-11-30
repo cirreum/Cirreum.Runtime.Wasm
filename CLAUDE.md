@@ -69,6 +69,24 @@ package references to project references. The referenced local repos live at
 > Client Auth page (`/client-authorization`) renders a `DomainSnapshot` from the
 > `Cirreum.Introspection` package, registered with `AddIntrospection()`.
 
+### An application without an optional feature must still start
+
+Opt-in features such as session monitoring are off in most applications, and that is the
+configuration nobody building the feature runs. `Cirreum.Services.Wasm` 2.0.0 shipped unable to
+start any application that did not call `AddSessionMonitoring`. Two guards exist; use both for a
+change to startup, to auto-initialized services, or to what the runtime registers.
+
+- **`ApplicationCompositionTests`** builds the container the runtime composes, with stand-ins for
+  the browser host's services, and validates every registration for an application that
+  registers nothing at all, and for one with session monitoring. An empty `Program.cs` is the
+  baseline: the runtime registers client state itself (`AddClientState`), because its own
+  services are built on it. `DomainApplicationBuilder.ComposeServices` exists so that it can: keep every
+  registration the runtime makes inside it. It cannot see a failure that needs the browser.
+- **The demo app, both ways.** `-p:DemoSessionMonitoring=false` (or the property in
+  `Cirreum.Demo.Client.csproj`) builds the demo without `AddSessionMonitoring`. Boot it with the
+  property on and off and confirm it reaches a page with no console error. Clear
+  `obj\**\staticwebassets*` between the two builds.
+
 ### Testing
 Tests live in the dedicated `tests/Cirreum.Runtime.Wasm.Tests.slnx` solution (xUnit +
 FluentAssertions), never in the main slnx:

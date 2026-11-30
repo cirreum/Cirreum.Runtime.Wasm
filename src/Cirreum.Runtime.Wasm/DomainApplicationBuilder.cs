@@ -8,6 +8,7 @@ using Cirreum.Runtime.Security;
 using Cirreum.Runtime.State;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -189,10 +190,43 @@ public sealed class DomainApplicationBuilder : IClientDomainApplicationBuilder {
 	private WebAssemblyHost BuildDomainCore() {
 
 		// ******************************************************************************
+		// Register what every application gets
+		//
+		ComposeServices(this, this.Configuration, this._conductorConfiguration);
+
+		// ******************************************************************************
+		// Ensure no build issues
+		//
+		ValidateDeferredLogs();
+
+
+		// ******************************************************************************
+		// Build the app!
+		//
+		return this._innerBuilder.Build();
+
+	}
+
+	/// <summary>
+	/// Registers what every application gets on top of the browser host's own services and
+	/// whatever the application registered.
+	/// </summary>
+	/// <remarks>
+	/// Kept apart from the browser host so that the container an application ends up with can
+	/// be built and validated where there is no browser.
+	/// </remarks>
+	internal static void ComposeServices(
+		IClientDomainApplicationBuilder builder,
+		IConfiguration configuration,
+		Action<ConductorOptionsBuilder>? conductorConfiguration) {
+
+		var services = builder.Services;
+
+		// ******************************************************************************
 		// Ensure we have a default authorization provider
 		//
-		if (!this.Services.Any(d => d.ServiceType == typeof(AuthenticationStateProvider))) {
-			this.AddDefaultAuthorization();
+		if (!services.Any(d => d.ServiceType == typeof(AuthenticationStateProvider))) {
+			builder.AddDefaultAuthorization();
 		}
 
 		// ******************************************************************************
@@ -201,39 +235,49 @@ public sealed class DomainApplicationBuilder : IClientDomainApplicationBuilder {
 		// Registered only where the host authenticates: a no-auth application has no access
 		// token provider to read. TryAdd, so an application supplying its own source keeps it.
 		//
-		if (!this.Services.Any(d => d.ServiceType == typeof(NoAuthRegistrationMarker))) {
-			this.Services
+		if (!services.Any(d => d.ServiceType == typeof(NoAuthRegistrationMarker))) {
+			services
 				.TryAddScoped<IRemoteConnectionCredentialSource, SessionRemoteConnectionCredentialSource>();
 		}
 
 		// ******************************************************************************
+		// Client State
+		//
+		// The runtime's own services are built on it, so it is here whether or not the
+		// application asked for it. Every registration is a TryAdd: what the application
+		// registered through its own AddClientState stands.
+		//
+		services
+			.AddClientState();
+
+		// ******************************************************************************
 		// Core (Infrastructure) Services
 		//
-		this.Services
+		services
 			.AddCoreServices();
 
 		// ******************************************************************************
 		// IUserState
 		//
 		var clientUser = new ClientUser();
-		if (this.Services.Any(d => d.ServiceType == typeof(NoAuthRegistrationMarker))) {
+		if (services.Any(d => d.ServiceType == typeof(NoAuthRegistrationMarker))) {
 			clientUser.SetAnonymous();
 		}
-		this.Services
+		services
 			.AddSingleton(clientUser)
 			.AddSingleton<IUserState>(clientUser);
 
 		// ******************************************************************************
 		// Themeing Components
 		//
-		this.Services
+		services
 			.AddScoped<IThemeStateManager, DefaultThemeStateManager>()
 			.AddScoped<IThemeModeIconProvider, DefaultThemeModeIconProvider>();
 
 		// ******************************************************************************
 		// Runtime Services
 		//
-		this.Services
+		services
 
 			// Authentication State
 			.AddCascadingAuthenticationState()
@@ -259,25 +303,13 @@ public sealed class DomainApplicationBuilder : IClientDomainApplicationBuilder {
 		// ******************************************************************************
 		// Domain Authorization Related Services
 		//
-		this.Services.AddDefaultAuthorizationEvaluator();
+		services.AddDefaultAuthorizationEvaluator();
 
 
 		// ******************************************************************************
 		// App Domain - Conductor/FluentValidation/FluentAuthorization
 		//
-		this.Services.AddDomainServices(this.Configuration, this._conductorConfiguration);
-
-
-		// ******************************************************************************
-		// Ensure no build issues
-		//
-		ValidateDeferredLogs();
-
-
-		// ******************************************************************************
-		// Build the app!
-		//
-		return this._innerBuilder.Build();
+		services.AddDomainServices(configuration, conductorConfiguration);
 
 	}
 
