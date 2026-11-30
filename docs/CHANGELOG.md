@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-11-30
+
+### Updated
+
+- **`Cirreum.Services.Wasm`** — `2.0.0` → `2.0.1`. Take this if you took 5.0.0: on 2.0.0 an
+  application that does not call `AddSessionMonitoring` failed to start, because the session
+  manager the startup scan registers could not be constructed.
+
 ## [5.0.0] - 2026-11-29
 
 ### Breaking
