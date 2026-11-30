@@ -123,6 +123,7 @@ selectors use:
 | `ColorSchemes.All` | The themes |
 
 ```razor
+@inherits StatePageBase
 @inject IThemeState ThemeState
 @inject IThemeStateManager ThemeManager
 
@@ -141,10 +142,19 @@ selectors use:
         <option value="@scheme.Id">@scheme.DisplayName</option>
     }
 </select>
+
+@code {
+    protected override void OnInitialized() {
+        SubscribeToStateChanges<IThemeState>();
+        base.OnInitialized();
+    }
+}
 ```
 
-Page controls and the navbar selectors read the same state, so an application can show either
-or both and they stay in step.
+An application can show the navbar selectors, page controls, or both. The selectors follow a
+change made anywhere. Page controls follow a change made elsewhere only if the page subscribes
+to `IThemeState`, as above: reading the state in markup shows its value when the page last
+rendered, and nothing re-renders the page when the state changes.
 
 ### AppRouteView
 

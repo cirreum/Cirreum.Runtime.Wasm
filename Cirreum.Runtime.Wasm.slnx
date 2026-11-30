@@ -30,6 +30,7 @@
     <File Path="docs/RELEASE-NOTES-v4.0.0.md" />
     <File Path="docs/RELEASE-NOTES-v4.1.0.md" />
     <File Path="docs/RELEASE-NOTES-v5.0.0.md" />
+    <File Path="docs/RELEASE-NOTES-v5.0.3.md" />
   </Folder>
   <Folder Name="/publish/">
     <File Path=".github/workflows/publish.yml" />

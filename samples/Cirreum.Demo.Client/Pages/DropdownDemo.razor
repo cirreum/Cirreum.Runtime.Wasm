@@ -1,0 +1,466 @@
+@page "/dropdown-demo"
+
+<PageTitle>Dropdowns</PageTitle>
+
+<h1>Dropdowns</h1>
+
+<p class="text-body-secondary">
+	<code>DropdownButton</code> in its two modes, an action menu and a selection, with the item
+	kinds it accepts. Every menu here works from the keyboard: open it, then use the arrow keys,
+	Enter, and Escape.
+</p>
+
+<div class="card mb-3" data-testid="action-menu">
+	<div class="card-header">An action menu</div>
+	<div class="card-body">
+		<p>
+			The default. Choosing an item reports it through <code>SelectedValueChanged</code> and
+			nothing stays selected. Items can be grouped under a header, separated by a divider,
+			disabled, or plain text.
+		</p>
+		<div class="hstack gap-3 flex-wrap">
+			<DropdownButton TItemType="string"
+							Text="Actions"
+							AriaLabel="Document actions"
+							SelectedValueChanged="OnAction">
+				<DropdownItemHeader>Document</DropdownItemHeader>
+				<DropdownItemButton Value="@("open")"><i class="bi bi-folder2-open me-2"></i>Open</DropdownItemButton>
+				<DropdownItemButton Value="@("rename")"><i class="bi bi-pencil me-2"></i>Rename</DropdownItemButton>
+				<DropdownItemButton Value="@("archive")" IsDisabled="true"><i class="bi bi-archive me-2"></i>Archive</DropdownItemButton>
+				<DropdownItemDivider />
+				<DropdownItemButton Value="@("delete")"><i class="bi bi-trash me-2"></i>Delete</DropdownItemButton>
+				<DropdownItemDivider />
+				<DropdownItemText>Archive is disabled</DropdownItemText>
+			</DropdownButton>
+			<span>Last action: <code data-testid="last-action">@(_lastAction ?? "none")</code></span>
+		</div>
+	</div>
+</div>
+
+<div class="card mb-3" data-testid="selection">
+	<div class="card-header">A selection <code>IsDropMenu="false"</code></div>
+	<div class="card-body">
+		<p>
+			The chosen item stays active, and the dropdown highlights its row.
+		</p>
+		<p>
+			<strong>Drawing a row from its own state: <code>InteractiveTemplate</code>.</strong>
+			What goes inside an item is normally plain content, which knows nothing about the row
+			it is in. <code>InteractiveTemplate</code> is content that is handed the item as
+			<code>context</code>, so it can read <code>IsActive</code>, <code>IsDisabled</code>, and
+			<code>Value</code>. Use it when a row should look different because of what it is: a
+			check mark beside the current choice, as here, or a note on a disabled row. When a row
+			always looks the same, plain content is enough. This section and the next one use it.
+		</p>
+		<div class="row g-3 gx-lg-5">
+			<div class="col-lg-auto">
+				<div class="form-label">Open it: the chosen row has a check mark</div>
+				<div class="hstack gap-3 flex-wrap">
+					<DropdownButton TItemType="string"
+									IsDropMenu="false"
+									Text="@_size"
+									AriaLabel="Size"
+									DropdownMinWidth="10"
+									@bind-SelectedValue="_size">
+						@foreach (var size in Sizes) {
+							<DropdownItemButton Value="@size">
+								<InteractiveTemplate>
+									<div class="d-flex">
+										<span>@size</span>
+										@if (context.IsActive) {
+											<i class="bi bi-check ms-auto"></i>
+										}
+									</div>
+								</InteractiveTemplate>
+							</DropdownItemButton>
+						}
+					</DropdownButton>
+					<span>Selected: <code data-testid="selected-size">@_size</code></span>
+				</div>
+			</div>
+			<div class="col-lg overflow-hidden">
+				<div class="form-label">What the application writes</div>
+				<pre class="bg-body-tertiary border rounded p-3 mb-0 small d-inline-block mw-100 align-top" tabindex="0"><code data-testid="selection-code">@SelectionCode</code></pre>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div class="card mb-3" data-testid="outside">
+	<div class="card-header">A selection changed from outside</div>
+	<div class="card-body">
+		<p>
+			The buttons set the value the dropdown is given. Its active item follows, as it does when
+			the value comes from application state that something else changed. Each row draws a
+			check mark with <code>InteractiveTemplate</code>, as in the section above, and the check
+			mark follows too: set a value, then open the menu.
+		</p>
+		<div class="hstack gap-2 flex-wrap">
+			@foreach (var priority in Priorities) {
+				<button type="button"
+						class="btn btn-sm @(priority == _priority ? "btn-primary" : "btn-outline-primary")"
+						@onclick="() => _priority = priority">
+					Set @priority
+				</button>
+			}
+			<DropdownButton TItemType="string"
+							IsDropMenu="false"
+							Text="@($"Priority: {_priority}")"
+							AriaLabel="Priority"
+							DropdownMinWidth="10"
+							ButtonColor="ButtonColor.Info"
+							SelectedValue="@_priority"
+							SelectedValueChanged="value => _priority = value">
+				@foreach (var priority in Priorities) {
+					<DropdownItemButton Value="@priority">
+						<InteractiveTemplate>
+							<div class="d-flex">
+								<span>@priority</span>
+								@if (context.IsActive) {
+									<i class="bi bi-check ms-auto"></i>
+								}
+							</div>
+						</InteractiveTemplate>
+					</DropdownItemButton>
+				}
+			</DropdownButton>
+		</div>
+	</div>
+</div>
+
+<div class="card mb-3" data-testid="changing">
+	<div class="card-header">Items that change</div>
+	<div class="card-body">
+		<p>
+			The items come from a list. Change the list, then open the menu and walk it with the arrow
+			keys: only the items shown take focus, and the active item stays on its value. With the
+			selected value removed, no item is active until it returns.
+		</p>
+		<p>
+			The dropdown never chooses another value for the application. What happens to a
+			selection whose item is gone is the application's decision, made where it changes the
+			list. Pick one below, then remove the selected item.
+		</p>
+		<div class="row g-3 gx-lg-5">
+			<div class="col-lg-auto">
+				<div class="mb-3">
+					<div class="form-label">When the selected item is removed</div>
+					<div class="btn-group btn-group-sm" role="group" aria-label="When the selected item is removed">
+						@foreach (var (policy, label) in RemovalPolicies) {
+							<button type="button"
+									class="btn @(policy == _removalPolicy ? "btn-primary" : "btn-outline-primary")"
+									@onclick="() => SetRemovalPolicy(policy)">
+								@label
+							</button>
+						}
+					</div>
+				</div>
+				<div class="hstack gap-2 flex-wrap mb-3">
+					<button type="button" class="btn btn-sm btn-outline-primary" @onclick="RemoveFirst" disabled="@(_numbers.Count == 0)">Remove first</button>
+					<button type="button" class="btn btn-sm btn-outline-primary" @onclick="RemoveLast" disabled="@(_numbers.Count == 0)">Remove last</button>
+					<button type="button" class="btn btn-sm btn-outline-primary" @onclick="AddNext">Add</button>
+					<button type="button" class="btn btn-sm btn-outline-primary" @onclick="InsertInMiddle">Insert in the middle</button>
+					<button type="button" class="btn btn-sm btn-outline-primary" @onclick="ResetNumbers">Reset</button>
+				</div>
+				<div class="form-check form-switch mb-3">
+					<input class="form-check-input" type="checkbox" role="switch" id="keyed-rows" @bind="_keyed" />
+					<label class="form-check-label" for="keyed-rows">Give each row a <code>@@key</code></label>
+					<div class="form-text">
+						Recommended for a list that changes: each row stays with its own value instead
+						of being reused by position. Either way, the arrow keys follow the order on
+						screen. Insert an item in the middle and walk the menu to see it.
+					</div>
+				</div>
+				<div class="hstack gap-2 flex-wrap">
+					<DropdownButton TItemType="int?"
+									IsDropMenu="false"
+									Text="@NumberText"
+									AriaLabel="Changing items"
+									ButtonColor="ButtonColor.Secondary"
+									@bind-SelectedValue="_number">
+						@if (_keyed) {
+							@foreach (var number in _numbers) {
+								<DropdownItemButton @key="number" Value="@((int?)number)">Item @number</DropdownItemButton>
+							}
+						} else {
+							@foreach (var number in _numbers) {
+								<DropdownItemButton Value="@((int?)number)">Item @number</DropdownItemButton>
+							}
+						}
+					</DropdownButton>
+					<span>Items: <code data-testid="numbers">@(_numbers.Count == 0 ? "none" : string.Join(", ", _numbers))</code></span>
+				</div>
+			</div>
+			<div class="col-lg overflow-hidden">
+				<div class="form-label">What the application writes</div>
+				<pre class="bg-body-tertiary border rounded p-3 mb-0 small d-inline-block mw-100 align-top" tabindex="0"><code data-testid="removal-code">@RemovalCode</code></pre>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div class="card mb-3" data-testid="split">
+	<div class="card-header">A split button</div>
+	<div class="card-body">
+		<p>
+			<code>IsSplitButton</code> gives the text its own button, reported through
+			<code>OnSplitButtonClicked</code>, beside the one that opens the menu.
+		</p>
+		<div class="hstack gap-3 flex-wrap">
+			<DropdownButton TItemType="string"
+							IsSplitButton="true"
+							Text="Save"
+							AriaLabel="Save options"
+							ButtonColor="ButtonColor.Success"
+							OnSplitButtonClicked="OnSave"
+							SelectedValueChanged="OnSaveAs">
+				<DropdownItemButton Value="@("copy")">Save a copy</DropdownItemButton>
+				<DropdownItemButton Value="@("template")">Save as template</DropdownItemButton>
+			</DropdownButton>
+			<span>Last: <code data-testid="last-save">@(_lastSave ?? "none")</code></span>
+		</div>
+	</div>
+</div>
+
+<div class="card mb-3" data-testid="placement">
+	<div class="card-header">Direction and alignment</div>
+	<div class="card-body">
+		<p>
+			<code>DropdownDirection</code> chooses the side the menu opens on;
+			<code>ResponsiveAlignment</code> chooses the edge it lines up with.
+		</p>
+		<div class="hstack gap-2 flex-wrap">
+			@foreach (var direction in Enum.GetValues<DropdownDirection>()) {
+				<DropdownButton TItemType="string"
+								Text="@direction.ToString()"
+								AriaLabel="@($"Opens {direction}")"
+								ButtonOutlined="true"
+								ButtonSize="ButtonSize.Small"
+								DropdownDirection="direction">
+					<DropdownItemButton Value="@("one")">First</DropdownItemButton>
+					<DropdownItemButton Value="@("two")">Second</DropdownItemButton>
+				</DropdownButton>
+			}
+			@foreach (var alignment in Enum.GetValues<DropdownAlignment>()) {
+				<DropdownButton TItemType="string"
+								Text="@($"Aligned {alignment}")"
+								AriaLabel="@($"Aligned {alignment}")"
+								ButtonOutlined="true"
+								ButtonColor="ButtonColor.Secondary"
+								ButtonSize="ButtonSize.Small"
+								DropdownMinWidth="14"
+								ResponsiveAlignment="alignment">
+					<DropdownItemButton Value="@("one")">A wider menu than its button</DropdownItemButton>
+					<DropdownItemButton Value="@("two")">Second</DropdownItemButton>
+				</DropdownButton>
+			}
+		</div>
+	</div>
+</div>
+
+<div class="card mb-3" data-testid="appearance">
+	<div class="card-header">Appearance and state</div>
+	<div class="card-body">
+		<div class="hstack gap-2 flex-wrap">
+			<DropdownButton TItemType="string" Text="Small" AriaLabel="Small" ButtonSize="ButtonSize.Small">
+				<DropdownItemButton Value="@("one")">First</DropdownItemButton>
+			</DropdownButton>
+			<DropdownButton TItemType="string" Text="Outlined" AriaLabel="Outlined" ButtonOutlined="true">
+				<DropdownItemButton Value="@("one")">First</DropdownItemButton>
+			</DropdownButton>
+			<DropdownButton TItemType="string" Text="Danger" AriaLabel="Danger" ButtonColor="ButtonColor.Danger">
+				<DropdownItemButton Value="@("one")">First</DropdownItemButton>
+			</DropdownButton>
+			<DropdownButton TItemType="string" Text="With a tooltip" AriaLabel="With a tooltip" Tooltip="More options" ButtonColor="ButtonColor.Secondary">
+				<DropdownItemButton Value="@("one")">First</DropdownItemButton>
+			</DropdownButton>
+			<DropdownButton TItemType="string" Text="Disabled" AriaLabel="Disabled" IsDisabled="true">
+				<DropdownItemButton Value="@("one")">First</DropdownItemButton>
+			</DropdownButton>
+		</div>
+	</div>
+</div>
+
+<div class="card mb-3" data-testid="content">
+	<div class="card-header">Other content</div>
+	<div class="card-body">
+		<p>
+			<code>DropdownItemContent</code> holds anything. What it holds is not an item: the arrow
+			keys pass over it, and it is reached with Tab.
+		</p>
+		<DropdownButton TItemType="string"
+						Text="Account"
+						AriaLabel="Account"
+						ButtonColor="ButtonColor.Secondary"
+						DropdownMinWidth="16"
+						SelectedValueChanged="OnAction">
+			<DropdownItemContent>
+				<div class="px-3 py-2">
+					<div class="fw-semibold">Pat Example</div>
+					<div class="small text-body-secondary">pat@example.com</div>
+				</div>
+			</DropdownItemContent>
+			<DropdownItemDivider />
+			<DropdownItemButton Value="@("profile")"><i class="bi bi-person me-2"></i>Profile</DropdownItemButton>
+			<DropdownItemButton Value="@("sign-out")"><i class="bi bi-box-arrow-right me-2"></i>Sign out</DropdownItemButton>
+		</DropdownButton>
+	</div>
+</div>
+
+@code {
+
+	private static readonly string[] Sizes = ["Small", "Medium", "Large", "Extra large"];
+	private static readonly string[] Priorities = ["Low", "Normal", "High"];
+
+	private const string SelectionCode = """
+		<DropdownItemButton Value="@size">
+		    <InteractiveTemplate>
+		        <div class="d-flex">
+		            <span>@size</span>
+		            @if (context.IsActive) {
+		                <i class="bi bi-check ms-auto"></i>
+		            }
+		        </div>
+		    </InteractiveTemplate>
+		</DropdownItemButton>
+
+		@* Plain content cannot tell that its row is the chosen one: *@
+		<DropdownItemButton Value="@size">@size</DropdownItemButton>
+		""";
+
+	private string? _lastAction;
+	private string? _lastSave;
+	private string _size = "Medium";
+	private string _priority = "Normal";
+	private int? _number = 3;
+	private int _nextNumber = 6;
+	private List<int> _numbers = [1, 2, 3, 4, 5];
+
+	// What this page does with a selection whose item was removed. An application picks one.
+	private const string KeepIt = "keep";
+	private const string ChooseFirst = "first";
+	private const string ClearIt = "clear";
+
+	private static readonly (string Policy, string Label)[] RemovalPolicies = [
+		(KeepIt, "Keep it"),
+		(ChooseFirst, "Choose the first"),
+		(ClearIt, "Clear it")
+	];
+
+	private string _removalPolicy = KeepIt;
+
+	// Whether the rows of the changing list are rendered with @key.
+	private bool _keyed;
+
+	private string NumberText => this._number switch {
+		null => "Choose an item",
+		{ } number when this._numbers.Contains(number) => $"Item {number}",
+		{ } number => $"Item {number} (removed)"
+	};
+
+	private string RemovalCode => this._removalPolicy switch {
+		ChooseFirst => """
+			void RemoveItem(int item) {
+			    items.Remove(item);
+
+			    // The selected item is gone: fall back to the first one left.
+			    if (selected == item) {
+			        selected = items.Count > 0 ? items[0] : null;
+			    }
+			}
+
+			<DropdownButton TItemType="int?"
+			                IsDropMenu="false"
+			                Text="@(selected is null
+			                          ? "Choose an item"
+			                          : $"Item {selected}")"
+			                @bind-SelectedValue="selected">
+			""",
+		ClearIt => """
+			void RemoveItem(int item) {
+			    items.Remove(item);
+
+			    // The selected item is gone: nothing is selected now.
+			    if (selected == item) {
+			        selected = null;
+			    }
+			}
+
+			<DropdownButton TItemType="int?"
+			                IsDropMenu="false"
+			                Text="@(selected is null
+			                          ? "Choose an item"
+			                          : $"Item {selected}")"
+			                @bind-SelectedValue="selected">
+			""",
+		_ => """
+			void RemoveItem(int item) {
+			    items.Remove(item);
+
+			    // Nothing to do: the value is kept. The dropdown shows no item
+			    // as active, so the button text has to say what happened.
+			}
+
+			<DropdownButton TItemType="int"
+			                IsDropMenu="false"
+			                Text="@(items.Contains(selected)
+			                          ? $"Item {selected}"
+			                          : $"Item {selected} (removed)")"
+			                @bind-SelectedValue="selected">
+			"""
+	};
+
+	private void SetRemovalPolicy(string policy) {
+		this._removalPolicy = policy;
+		this.ReconcileSelection();
+	}
+
+	// Called wherever this page changes the list.
+	private void ReconcileSelection() {
+		if (this._number is not { } number || this._numbers.Contains(number)) {
+			return;
+		}
+		this._number = this._removalPolicy switch {
+			ChooseFirst => this._numbers.Count > 0 ? this._numbers[0] : null,
+			ClearIt => null,
+			_ => this._number
+		};
+	}
+
+	private void OnAction(string action) {
+		this._lastAction = action;
+	}
+
+	private void OnSave(DropdownBase<string> dropdown) {
+		this._lastSave = "save";
+	}
+
+	private void OnSaveAs(string choice) {
+		this._lastSave = choice;
+	}
+
+	private void RemoveFirst() {
+		this._numbers.RemoveAt(0);
+		this.ReconcileSelection();
+	}
+
+	private void RemoveLast() {
+		this._numbers.RemoveAt(this._numbers.Count - 1);
+		this.ReconcileSelection();
+	}
+
+	private void InsertInMiddle() {
+		this._numbers.Insert(this._numbers.Count / 2, this._nextNumber++);
+	}
+
+	private void AddNext() {
+		this._numbers.Add(this._nextNumber++);
+	}
+
+	private void ResetNumbers() {
+		this._numbers = [1, 2, 3, 4, 5];
+		this._nextNumber = 6;
+		this.ReconcileSelection();
+	}
+
+}

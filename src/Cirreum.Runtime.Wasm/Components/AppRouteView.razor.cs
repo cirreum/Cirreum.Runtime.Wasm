@@ -378,10 +378,33 @@ public sealed partial class AppRouteView : ComponentBase, IDisposable {
 	/// (e.g. <c>authentication</c> or <c>authentication/login-callback</c>).
 	/// </summary>
 	private bool IsAuthenticationPath() {
-		var basePath = this.AuthenticationBasePath.TrimEnd('/');
 		var relativePath = this.Navigation.ToBaseRelativePath(this.Navigation.Uri);
-		return relativePath.StartsWith(basePath + "/", StringComparison.OrdinalIgnoreCase)
-			|| relativePath.Equals(basePath, StringComparison.OrdinalIgnoreCase);
+		return GetAuthenticationAction(relativePath, this.AuthenticationBasePath) is not null;
+	}
+
+	/// <summary>
+	/// Returns the action of an authentication route — <c>login-callback</c> for
+	/// <c>authentication/login-callback?code=…</c> — or <see langword="null"/> when the path is
+	/// not under <paramref name="authenticationBasePath"/>. The base path itself has an empty action.
+	/// </summary>
+	/// <remarks>
+	/// The query string and fragment are not part of the action. An identity provider returns
+	/// to the callback routes with its response in one or the other.
+	/// </remarks>
+	internal static string? GetAuthenticationAction(string relativePath, string authenticationBasePath) {
+
+		var end = relativePath.AsSpan().IndexOfAny('?', '#');
+		var path = (end < 0 ? relativePath : relativePath[..end]).Trim('/');
+		var basePath = authenticationBasePath.Trim('/');
+
+		if (path.Equals(basePath, StringComparison.OrdinalIgnoreCase)) {
+			return "";
+		}
+
+		return path.StartsWith(basePath + "/", StringComparison.OrdinalIgnoreCase)
+			? path[(basePath.Length + 1)..]
+			: null;
+
 	}
 
 	/// <summary>
@@ -439,12 +462,9 @@ public sealed partial class AppRouteView : ComponentBase, IDisposable {
 		}
 
 		var relativePath = this.Navigation.ToBaseRelativePath(this.Navigation.Uri);
-		var basePath = this.AuthenticationBasePath.TrimEnd('/');
-		var action = relativePath.StartsWith(basePath + "/", StringComparison.OrdinalIgnoreCase)
-			? relativePath[(basePath.Length + 1)..]
-			: null;
+		var action = GetAuthenticationAction(relativePath, this.AuthenticationBasePath);
 
-		if (action is null) {
+		if (string.IsNullOrEmpty(action)) {
 			return;
 		}
 

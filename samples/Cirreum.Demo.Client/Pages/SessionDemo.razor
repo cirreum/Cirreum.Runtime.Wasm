@@ -1,10 +1,13 @@
 @page "/session-demo"
 @using Cirreum.Demo.Client.Samples
+@using Cirreum.Runtime.Security
 @using Cirreum.State
 @implements IDisposable
 @inject ISessionManager Session
 @inject SessionOptions Options
 @inject IStateManager StateManager
+@inject IUserState User
+@inject ClientUser clientUser
 
 <PageTitle>Session</PageTitle>
 
@@ -12,7 +15,8 @@
 
 <p class="text-body-secondary">
 	Session monitoring with limits short enough to watch. The demo has no identity provider, so
-	the buttons below stand in for signing in and out.
+	the buttons below sign the demo's user in and out. It is the same user the Home page's
+	buttons sign in, so signing in on either page starts the session.
 </p>
 
 @if (!Options.Enabled) {
@@ -51,10 +55,12 @@
 	<div class="card-header">The session now</div>
 	<div class="card-body">
 		<p class="mb-2">
-			<button type="button" class="btn btn-primary" @onclick="SignIn">Simulate sign-in</button>
-			<button type="button" class="btn btn-secondary ms-2" @onclick="SignOut">Simulate sign-out</button>
+			<button type="button" class="btn btn-primary" @onclick="SignIn" disabled="@User.IsAuthenticated">Simulate sign-in</button>
+			<button type="button" class="btn btn-secondary ms-2" @onclick="SignOut" disabled="@(!User.IsAuthenticated)">Simulate sign-out</button>
 		</p>
 		<dl class="row mb-0">
+			<dt class="col-sm-3">Signed in as</dt>
+			<dd class="col-sm-9" data-testid="session-user">@(User.IsAuthenticated ? User.Name : "nobody")</dd>
 			<dt class="col-sm-3">Status</dt>
 			<dd class="col-sm-9"><span class="badge @StatusClass">@Session.Status</span></dd>
 			<dt class="col-sm-3">Limit</dt>
@@ -108,9 +114,9 @@
 		_ticker = new Timer(_ => this.InvokeAsync(this.StateHasChanged), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
 	}
 
-	private void SignIn() => StateManager.NotifySubscribers<IUserState>(new DemoSessionUser(signedIn: true));
+	private void SignIn() => DemoSignIn.SignIn(clientUser, StateManager);
 
-	private void SignOut() => StateManager.NotifySubscribers<IUserState>(new DemoSessionUser(signedIn: false));
+	private void SignOut() => DemoSignIn.SignOut(clientUser, StateManager);
 
 	private void OnStatusChanged(SessionStatus status) => this.Record($"Status is {status}");
 

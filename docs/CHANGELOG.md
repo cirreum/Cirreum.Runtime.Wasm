@@ -7,12 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.3] - 2026-11-30
+
 ### Fixed
 
+- **`ThemeModeSelector` and `ThemeNameSelector` did not follow a change made elsewhere.** When
+  anything other than the selector changed the theme — a control on a settings page calling
+  `IThemeStateManager` — the selector kept its old icon and its check mark on the old item. Both
+  read the theme state without subscribing to it, so they re-rendered only on their own clicks.
+  They now subscribe. The check mark also needed the dropdown fix in
+  `Cirreum.Components.WebAssembly` 2.4.0.
+- **`AppRouteView` did not recognise an authentication route that carried a query string or a
+  fragment.** It read the route's action from the whole address, so `login-callback?code=…`
+  was not `login-callback`. An identity provider returns to the callback routes with its
+  response in one or the other, so those routes kept the "Starting application..." splash
+  text instead of "Signing in..." or "Logging out...", and a route a flow finishes at would not
+  have ended the splash if it carried a query string. The action is now read from the path alone.
 - **README: theme controls.** The Theme Management section showed a `ThemeSelector` component
   that does not exist. It now shows `ThemeModeSelector` and `ThemeNameSelector`, says that
   they are navbar items, and shows how to build theme controls for a settings or profile page
   from `IThemeState`, `IThemeStateManager`, `ThemeMode`, and `ColorSchemes`.
+
+### Updated
+
+- `Cirreum.Components.WebAssembly` 2.3.0 → 2.5.0.
 
 ## [5.0.2] - 2026-11-30
 

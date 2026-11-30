@@ -1,4 +1,5 @@
 @namespace Cirreum.Components.Theme
+@inherits StateComponentBase
 @inject IThemeState ThemeState
 @inject IThemeStateManager ThemeManager
 @inject IThemeModeIconProvider ThemeIcons
@@ -31,6 +32,12 @@
 </NavListDropdownButton>
 
 @code {
+
+	// The theme can be changed from anywhere; the selector shows the state, so it follows it.
+	protected override void OnInitialized() {
+		this.SubscribeToStateChanges<IThemeState>();
+		base.OnInitialized();
+	}
 
 	/// <summary>
 	/// Optional label for the theme selector, displayed next to the icon.

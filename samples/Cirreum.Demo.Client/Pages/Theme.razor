@@ -143,11 +143,11 @@
 				<nav class="navbar navbar-expand-lg text-bg-primary">
 					<div class="container-fluid">
 						<a class="navbar-brand" href="#">Navbar</a>
-						<button class="navbar-toggler" type="button" name="toggle navbar" data-bs-toggle="collapse" data-bs-target="#navbarColor01" aria-controls="navbarColor01" aria-expanded="false" aria-label="Toggle navigation">
+						<button class="navbar-toggler" type="button" name="toggle navbar" aria-controls="navbarColor01" aria-expanded="@IsNavbarOpen("navbarColor01").ToString().ToLowerInvariant()" aria-label="Toggle navigation" @onclick="@(() => ToggleNavbar("navbarColor01"))">
 							<span class="navbar-toggler-icon" aria-hidden="true"></span>
 						</button>
 
-						<div class="collapse navbar-collapse" id="navbarColor01">
+						<div class="collapse navbar-collapse @(IsNavbarOpen("navbarColor01") ? "show" : null)" id="navbarColor01">
 							<NavList Css="navbar-nav me-auto">
 								<NavListItemLink>
 									Home
@@ -162,6 +162,7 @@
 								<NavListItemLink>
 									About
 								</NavListItemLink>
+								<NavListItemDivider />
 								<NavListDropdownButton TItemType="string" Text="Dropdown">
 									@DropDownButtonsTemplate
 								</NavListDropdownButton>
@@ -182,11 +183,11 @@
 				<nav class="navbar navbar-expand-lg text-bg-dark" data-bs-theme="dark">
 					<div class="container-fluid">
 						<a class="navbar-brand" href="/theme#navbars" target="_top">Navbar</a>
-						<button class="navbar-toggler" type="button" name="toggle navbar" data-bs-toggle="collapse" data-bs-target="#navbarColor02" aria-controls="navbarColor02" aria-expanded="false" aria-label="Toggle navigation">
+						<button class="navbar-toggler" type="button" name="toggle navbar" aria-controls="navbarColor02" aria-expanded="@IsNavbarOpen("navbarColor02").ToString().ToLowerInvariant()" aria-label="Toggle navigation" @onclick="@(() => ToggleNavbar("navbarColor02"))">
 							<span class="navbar-toggler-icon" aria-hidden="true"></span>
 						</button>
 
-						<div class="collapse navbar-collapse" id="navbarColor02">
+						<div class="collapse navbar-collapse @(IsNavbarOpen("navbarColor02") ? "show" : null)" id="navbarColor02">
 							<NavList Css="navbar-nav me-auto">
 								<NavListItemLink>
 									Home
@@ -201,6 +202,7 @@
 								<NavListItemLink>
 									About
 								</NavListItemLink>
+								<NavListItemDivider />
 								<NavListDropdownButton TItemType="string" Text="Dropdown">
 									@DropDownButtonsTemplate
 								</NavListDropdownButton>
@@ -218,11 +220,11 @@
 				<nav class="navbar navbar-expand-lg text-bg-light" data-bs-theme="light">
 					<div class="container-fluid">
 						<a class="navbar-brand" href="/theme#navbars" target="_top">Navbar</a>
-						<button class="navbar-toggler" type="button" name="toggle navbar" data-bs-toggle="collapse" data-bs-target="#navbarColor03" aria-controls="navbarColor03" aria-expanded="false" aria-label="Toggle navigation">
+						<button class="navbar-toggler" type="button" name="toggle navbar" aria-controls="navbarColor03" aria-expanded="@IsNavbarOpen("navbarColor03").ToString().ToLowerInvariant()" aria-label="Toggle navigation" @onclick="@(() => ToggleNavbar("navbarColor03"))">
 							<span class="navbar-toggler-icon" aria-hidden="true"></span>
 						</button>
 
-						<div class="collapse navbar-collapse" id="navbarColor03">
+						<div class="collapse navbar-collapse @(IsNavbarOpen("navbarColor03") ? "show" : null)" id="navbarColor03">
 							<NavList Css="navbar-nav me-auto">
 								<NavListItemLink>
 									Home
@@ -237,6 +239,7 @@
 								<NavListItemLink>
 									About
 								</NavListItemLink>
+								<NavListItemDivider />
 								<NavListDropdownButton TItemType="string" Text="Dropdown">
 									@DropDownButtonsTemplate
 								</NavListDropdownButton>
@@ -254,11 +257,11 @@
 				<nav class="navbar navbar-expand-lg bg-body-tertiary">
 					<div class="container-fluid">
 						<a class="navbar-brand" href="/theme#navbars" target="_top">Navbar</a>
-						<button class="navbar-toggler" type="button" name="toggle navbar" data-bs-toggle="collapse" data-bs-target="#navbarColor04" aria-controls="navbarColor04" aria-expanded="false" aria-label="Toggle navigation">
+						<button class="navbar-toggler" type="button" name="toggle navbar" aria-controls="navbarColor04" aria-expanded="@IsNavbarOpen("navbarColor04").ToString().ToLowerInvariant()" aria-label="Toggle navigation" @onclick="@(() => ToggleNavbar("navbarColor04"))">
 							<span class="navbar-toggler-icon" aria-hidden="true"></span>
 						</button>
 
-						<div class="collapse navbar-collapse" id="navbarColor04">
+						<div class="collapse navbar-collapse @(IsNavbarOpen("navbarColor04") ? "show" : null)" id="navbarColor04">
 							<NavList Css="navbar-nav me-auto">
 								<NavListItemLink>
 									Home
@@ -273,6 +276,7 @@
 								<NavListItemLink>
 									About
 								</NavListItemLink>
+								<NavListItemDivider />
 								<NavListDropdownButton TItemType="string" Text="Dropdown">
 									@DropDownButtonsTemplate
 								</NavListDropdownButton>
@@ -282,6 +286,29 @@
 								<button class="btn btn-secondary my-2 my-sm-0" type="submit">Search</button>
 							</form>
 						</div>
+					</div>
+				</nav>
+			</div>
+
+			<div class="bs-component">
+				<p class="text-body-secondary mb-2">
+					A nav list laid out as a column, with a divider that is a horizontal line at every width
+					(<code>IsReactive="false" Orientation="Orientation.Horizontal"</code>).
+				</p>
+				<nav class="navbar bg-body-tertiary" style="max-width: 16rem;">
+					<div class="container-fluid">
+						<NavList Css="navbar-nav w-100">
+							<NavListItemLink>
+								Home
+							</NavListItemLink>
+							<NavListItemLink>
+								Features
+							</NavListItemLink>
+							<NavListItemDivider IsReactive="false" Orientation="Orientation.Horizontal" />
+							<NavListItemLink>
+								About
+							</NavListItemLink>
+						</NavList>
 					</div>
 				</nav>
 			</div>
@@ -2581,6 +2608,18 @@
 </div>
 
 @code {
+
+	// The sample navbars' menus, opened by their toggle buttons where the bar is collapsed.
+	// Bootstrap's own script is not loaded, so the page keeps the state.
+	private readonly HashSet<string> _openNavbars = [];
+
+	private bool IsNavbarOpen(string id) => this._openNavbars.Contains(id);
+
+	private void ToggleNavbar(string id) {
+		if (!this._openNavbars.Remove(id)) {
+			this._openNavbars.Add(id);
+		}
+	}
 
 	RenderFragment DropDownButtonsTemplate => __builder => {
 		<DropdownItemButton TItemType="string" Value="@("action")">Action</DropdownItemButton>

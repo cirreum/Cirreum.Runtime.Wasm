@@ -1,26 +1,38 @@
 ﻿@page "/authentication/{action}"
+@using Cirreum.Demo.Client.Samples
 @using Cirreum.Runtime.Security
 @inject ClientUser clientUser
 @inject Cirreum.State.IStateManager StateManager
 @inject IActivityState Activity
 
-<div style="padding: 2rem; font-family: monospace;">
+@*
+	Stands in for an identity provider, so the demo can sign a user in and out without one.
+
+	With a real provider the browser leaves the application for the provider's pages and
+	comes back to a callback route, which reloads the application. Nothing here leaves, so
+	this page does by hand the three things that round trip does for a real application:
+
+	1. It acts without being asked. The framework covers every authentication route with
+	   its splash ("Logging in...", "Logging out..."), so nothing on this page can be clicked.
+	2. It tells the application the user changed, as the framework's claims factory does.
+	3. It ends the splash. A real flow ends it when the application starts again after the
+	   callback; this application never restarted.
+*@
+
+<div class="p-4 font-monospace">
 	<h3>Fake Authentication</h3>
 	<p>Action: <strong>@Action</strong></p>
-	<p>Status: <strong>@_status</strong></p>
-
-	@if (Action == "login") {
-		<button @onclick="SimulateLoginSuccess">Simulate Login Success</button>
-		<span>&nbsp;</span>
-		<button @onclick="SimulateLoginFailure">Simulate Login Failure</button>
-	}
-
-	@if (Action == "logout") {
-		<button @onclick="SimulateLogout">Simulate Logout</button>
+	<p>Status: <strong data-testid="fake-auth-status">@_status</strong></p>
+	@if (Action is not ("login" or "logout")) {
+		@* A route a flow finishes at, such as login-failed. *@
+		<a href="/">Back to the home page</a>
 	}
 </div>
 
 @code {
+
+	// Add ?outcome=failed to the sign-in address to see a sign-in that fails.
+	private const string FailedOutcome = "failed";
 
 	[Parameter]
 	public string Action { get; set; } = default!;
@@ -30,62 +42,74 @@
 
 	private string _status = "Waiting...";
 	private string _returnUrl = "/";
-	private bool _loggedOut;
+	private string? _outcome;
+	private bool _started;
 
 	protected override void OnInitialized() {
 		// NavigateToLogin encodes the return URL in the query string as returnUrl
-		Console.WriteLine($"[FakeAuth] Uri={Navigation.Uri}");
 		var uri = new Uri(Navigation.Uri);
 		var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
 		_returnUrl = query["returnUrl"] ?? "/";
-		Console.WriteLine($"[FakeAuth] Action={Action}, ReturnUrl={_returnUrl}");
+		_outcome = query["outcome"];
 	}
 
 	protected override async Task OnAfterRenderAsync(bool firstRender) {
-		// A real identity provider signs the user out and comes back without being asked.
-		// The splash shown over this page while it does also covers the button below.
-		if (firstRender && Action == "logout") {
-			await Task.Delay(1500);
+		if (!firstRender || _started) {
+			return;
+		}
+		_started = true;
+
+		// Long enough to see the splash a real round trip would show.
+		await Task.Delay(1500);
+
+		if (Action == "login") {
+			if (string.Equals(_outcome, FailedOutcome, StringComparison.OrdinalIgnoreCase)) {
+				await this.SimulateLoginFailure();
+			} else {
+				await this.SimulateLoginSuccess();
+			}
+		} else if (Action == "logout") {
 			await this.SimulateLogout();
 		}
 	}
 
 	private async Task SimulateLoginSuccess() {
-		_status = "Authenticating...";
+		this.SetStatus("Authenticating...");
 		await Task.Delay(800);
-		clientUser.SetEnrichmentCompleted();
-		clientUser.SetAuthenticatedPrincipal(new ClaimsPrincipal(new ClaimsIdentity([
-				new Claim(ClaimTypes.Name, "John Doe"),
-				new Claim(ClaimTypes.Email, "j.d@example.com")
-			],
-			"FakeAuth"
-		)));
-		_status = "Redirecting...";
-		Navigation.NavigateTo(_returnUrl);
+
+		// Everything that follows the user learns there is one now: the route view, session
+		// monitoring, anything showing the user's name.
+		DemoSignIn.SignIn(clientUser, StateManager);
+
+		this.SetStatus("Redirecting...");
+		this.Leave(_returnUrl);
 	}
 
 	private async Task SimulateLoginFailure() {
-		_status = "Authentication failed.";
-		await Task.Delay(1500);
+		this.SetStatus("Authentication failed.");
+		await Task.Delay(800);
+		// The framework ends the splash itself on a route a flow finishes at.
 		Navigation.NavigateTo("/authentication/login-failed");
 	}
 
 	private async Task SimulateLogout() {
-		if (_loggedOut) {
-			return;
-		}
-		_loggedOut = true;
-		_status = "Logging out...";
-		this.StateHasChanged();
-		clientUser.SetAnonymous();
-		// As the real sign-out does: tell everything that follows the user that there is none.
-		// Without it the session stays expired and the user is sent straight back here.
-		StateManager.NotifySubscribers<IUserState>(clientUser);
+		this.SetStatus("Logging out...");
+		// Without telling the application, the session stays as it was and, if it had expired,
+		// the user is sent straight back here.
+		DemoSignIn.SignOut(clientUser, StateManager);
 		await Task.Delay(800);
-		// The framework shows "Logging out..." from the moment this page is reached and ends
-		// it on the page a real sign-out finishes at. This one never goes there.
+		this.Leave("/");
+	}
+
+	// Ends the splash the framework began on reaching this page, then goes where the flow ends.
+	private void Leave(string url) {
 		Activity.ResetTasks();
-		Navigation.NavigateTo("/");
+		Navigation.NavigateTo(url);
+	}
+
+	private void SetStatus(string status) {
+		_status = status;
+		this.StateHasChanged();
 	}
 
 }

@@ -26,15 +26,19 @@ public static class Routes {
 	public const string ClientAuth = "client-authorization";
 	public const string ValidationDemo = "validation-demo";
 	public const string SessionDemo = "session-demo";
+	public const string DropdownDemo = "dropdown-demo";
+	public const string GridControlsDemo = "grid-controls-demo";
 
 	// Navigation metadata
 	public static readonly List<NavRoute> MainNavRoutes = [
 		new(Index, "house", "Home"),
-		new(ClientAuth, "shield", "Client Auth"),
+		new(ClientAuth, "shield", "Introspection"),
 		new(Theme, "card-list", "Theme"),
 		new(SimpleGrid, "star", "Simple Grid"),
 		new(Detail, "list-task", "Detail Grid"),
+		new(GridControlsDemo, "input-cursor-text", "Grid Controls"),
 		new(Dialogs, "window-stack", "Dialogs"),
+		new(DropdownDemo, "menu-button-wide", "Dropdowns"),
 		new(Tabs, "folder2", "Tabs"),
 		new("/profile-card-test", "person-vcard", "Profile Card"),
 		new("/profile-card-debug", "bug", "Profile Debug"),

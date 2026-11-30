@@ -2,7 +2,6 @@
 
 	<PropertyGroup Label="Default Setup">
 		<TargetFramework>net10.0</TargetFramework>
-		<LangVersion>latest</LangVersion>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable Condition="$(Nullable) == ''">enable</Nullable>
 		<GenerateDocumentationFile>True</GenerateDocumentationFile>
