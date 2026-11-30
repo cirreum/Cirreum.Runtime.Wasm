@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.4] - 2026-11-30
+
+### Updated
+
+- `Cirreum.Components.WebAssembly` 2.5.0 → 2.5.1. A `NavListItemDivider` that follows the
+  navbar has the same padding on a wide page as one with `IsReactive="false"`.
+
 ## [5.0.3] - 2026-11-30
 
 ### Fixed

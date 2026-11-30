@@ -24,11 +24,11 @@
 		 1.2.0+ regardless of what version Cirreum.Services.Wasm brings in transitively. -->
 		<PackageReference Include="Cirreum.Domain" Version="5.2.0" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />
-		<PackageReference Include="NUglify" Version="1.24.0" PrivateAssets="all" GeneratePathProperty="true" />
+		<PackageReference Include="NUglify" Version="1.24.1" PrivateAssets="all" GeneratePathProperty="true" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(UseLocalComponents)' != 'true'">
-		<PackageReference Include="Cirreum.Components.WebAssembly" Version="2.5.0" />
+		<PackageReference Include="Cirreum.Components.WebAssembly" Version="2.5.1" />
 		<PackageReference Include="Cirreum.Services.Wasm" Version="2.0.1" />
 	</ItemGroup>
 	<ItemGroup Condition="'$(UseLocalComponents)' == 'true'">
