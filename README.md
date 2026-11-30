@@ -99,10 +99,52 @@ await builder.BuildAndRunAsync();
 
 ### Theme Management
 
+Two navbar components let the user choose a colour mode and a theme. Each is a nav dropdown, so
+it belongs inside the navbar's list:
+
 ```razor
-<!-- Theme selector component -->
-<ThemeSelector />
+<ThemeModeSelector />   <!-- auto / light / dark -->
+<ThemeNameSelector />   <!-- Default, Aspire, Excel, ... -->
 ```
+
+The choice is stored in the browser and applied on the next visit.
+
+#### Theme controls on your own page
+
+The selectors render a navbar list item, so they cannot be placed on a page or inside another
+dropdown. For a settings or profile page, build the controls from the same public pieces the
+selectors use:
+
+| | |
+|---|---|
+| `IThemeState` | The current `Mode` and `Theme` |
+| `IThemeStateManager` | `SetMode(ThemeMode)` and `SetScheme(ColorScheme)` |
+| `ThemeMode` | The modes |
+| `ColorSchemes.All` | The themes |
+
+```razor
+@inject IThemeState ThemeState
+@inject IThemeStateManager ThemeManager
+
+<label class="form-label" for="theme-mode">Mode</label>
+<select id="theme-mode" class="form-select" value="@ThemeState.Mode"
+        @onchange="e => ThemeManager.SetMode(Enum.Parse<ThemeMode>((string)e.Value!, true))">
+    @foreach (var mode in Enum.GetValues<ThemeMode>()) {
+        <option value="@mode.ToShortName()">@mode.ToName()</option>
+    }
+</select>
+
+<label class="form-label" for="theme-name">Theme</label>
+<select id="theme-name" class="form-select" value="@ThemeState.Theme"
+        @onchange="e => ThemeManager.SetScheme(ColorSchemes.GetOrDefault((string)e.Value!))">
+    @foreach (var scheme in ColorSchemes.All) {
+        <option value="@scheme.Id">@scheme.DisplayName</option>
+    }
+</select>
+```
+
+Page controls and the navbar selectors read the same state, so an application can show either
+or both and they stay in step.
 
 ### AppRouteView
 

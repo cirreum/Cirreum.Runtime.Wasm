@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **README: theme controls.** The Theme Management section showed a `ThemeSelector` component
+  that does not exist. It now shows `ThemeModeSelector` and `ThemeNameSelector`, says that
+  they are navbar items, and shows how to build theme controls for a settings or profile page
+  from `IThemeState`, `IThemeStateManager`, `ThemeMode`, and `ColorSchemes`.
+
 ## [5.0.2] - 2026-11-30
 
 ### Fixed
