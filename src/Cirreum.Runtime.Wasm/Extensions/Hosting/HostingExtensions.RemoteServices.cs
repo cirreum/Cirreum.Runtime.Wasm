@@ -352,10 +352,13 @@ public static partial class HostingExtensions {
 	}
 
 
+	// resolveScopes, when given, supplies the token scopes in place of options.ServiceScopes. It
+	// runs when the client's handler is built, after every registration has been made.
 	private static IHttpClientBuilder AddRemoteServiceHttpClient(
 		this IServiceCollection services,
 		string clientName,
-		RemoteServiceOptions options) {
+		RemoteServiceOptions options,
+		Func<IEnumerable<string>>? resolveScopes = null) {
 
 		if (string.IsNullOrWhiteSpace(options.ServiceUri.OriginalString)) {
 			throw new InvalidOperationException("Missing the 'ServiceUri'.");
@@ -420,7 +423,7 @@ public static partial class HostingExtensions {
 				return sp.GetRequiredService<AuthorizationMessageHandler>()
 					.ConfigureHandler(
 						authorizedUrls: [options.ServiceUri.OriginalString],
-						scopes: options.ServiceScopes);
+						scopes: resolveScopes?.Invoke() ?? options.ServiceScopes);
 			});
 
 		namedBuilders.Add(clientName, (namedBuilderWithAuth, options));

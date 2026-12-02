@@ -223,6 +223,14 @@ public sealed class DomainApplicationBuilder : IClientDomainApplicationBuilder {
 		var services = builder.Services;
 
 		// ******************************************************************************
+		// Application-user scopes
+		//
+		// Every remote client is registered by now, so a disagreement between them fails the
+		// build instead of the first sign-in.
+		//
+		HostingExtensions.ValidateApplicationUserScopes(services);
+
+		// ******************************************************************************
 		// Ensure we have a default authorization provider
 		//
 		if (!services.Any(d => d.ServiceType == typeof(AuthenticationStateProvider))) {

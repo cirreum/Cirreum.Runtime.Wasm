@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The application-user call could be sent with a token for the wrong resource.**
+  `AddApplicationUser<TUser>(serviceUri)` requested its access token with no scopes of its own,
+  so the identity provider's defaults decided the audience. Under MSAL those defaults include
+  Microsoft Graph's `User.Read`, the token came back for Graph, and the service answered `401`
+  on every sign-in. The token is now requested for the `ServiceScopes` of the app's
+  authenticated remote clients registered for the same `ServiceUri`, in whichever order they
+  and `AddApplicationUser` are called. An app with no such client, or none stating scopes,
+  behaves as before.
+
+  Those clients have to agree. If two authenticated clients for that service state different
+  scopes, building the application throws an `InvalidOperationException` naming both. Scopes
+  are compared as a set, ignoring case and order. A client with a pre-configured or suppressed
+  `Authorization` header requests no token and is not part of the comparison.
+
 ## [5.0.4] - 2026-11-30
 
 ### Updated

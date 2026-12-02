@@ -30,8 +30,16 @@ public static partial class HostingExtensions {
 	/// <remarks>
 	/// <para>
 	/// The call rides the standard remote-service pipeline: the default
-	/// <c>AuthorizationMessageHandler</c> attaches the caller's access token using the app's
-	/// configured default scopes, exactly as any other remote client for the same service.
+	/// <c>AuthorizationMessageHandler</c> attaches the caller's access token. The token is
+	/// requested for the <see cref="RemoteServiceOptions.ServiceScopes"/> of the app's
+	/// authenticated remote clients registered for the same <paramref name="serviceUri"/>, in
+	/// whichever order they and this method are called. When no such client states any scopes,
+	/// the app's configured default scopes are used.
+	/// </para>
+	/// <para>
+	/// Those clients must agree: if two of them state different scopes for
+	/// <paramref name="serviceUri"/>, building the application throws an
+	/// <see cref="InvalidOperationException"/>.
 	/// </para>
 	/// <para>
 	/// The bootstrap endpoint requires authentication and nothing else — it is never
@@ -92,11 +100,68 @@ public static partial class HostingExtensions {
 			ServiceUri = serviceUri
 		};
 
+		// The bootstrap endpoint lives on the service the app's own clients call, so its token
+		// is requested for the scopes those clients state. Resolved when the handler is built:
+		// the app may register its remote clients before or after this call.
+		var namedBuilders = GetNamedBuilders(services);
+
 		services
-			.AddRemoteServiceHttpClient(ApplicationUserClient.ClientName, options)
+			.AddRemoteServiceHttpClient(
+				ApplicationUserClient.ClientName,
+				options,
+				() => ResolveApplicationUserScopes(namedBuilders, serviceUri))
 			.AddTypedClient<ApplicationUserClient, InternalApplicationUserClient<TUser>>();
 
 		return services;
+
+	}
+
+	/// <summary>
+	/// Throws when the application user is registered and the app's authenticated remote
+	/// clients for its service state different scopes.
+	/// </summary>
+	internal static void ValidateApplicationUserScopes(IServiceCollection services) {
+		var namedBuilders = GetNamedBuilders(services);
+		if (namedBuilders.TryGetValue(ApplicationUserClient.ClientName, out var registration)) {
+			ResolveApplicationUserScopes(namedBuilders, registration.Options.ServiceUri);
+		}
+	}
+
+	// The scopes stated by the app's authenticated remote clients for serviceUri: empty when
+	// none states any, and an exception when they disagree. A client with a pre-configured or
+	// suppressed Authorization header requests no token and is not consulted.
+	private static List<string> ResolveApplicationUserScopes(
+		Dictionary<string, (IHttpClientBuilder Builder, RemoteServiceOptions Options)> namedBuilders,
+		Uri serviceUri) {
+
+		string? sourceName = null;
+		HashSet<string>? sourceScopes = null;
+
+		foreach (var (clientName, (_, clientOptions)) in namedBuilders) {
+
+			if (clientOptions.AuthorizationHeader is not null
+				|| clientOptions.ServiceScopes.Count == 0
+				|| !clientOptions.ServiceUri.Equals(serviceUri)) {
+				continue;
+			}
+
+			if (sourceScopes is null) {
+				sourceName = clientName;
+				sourceScopes = clientOptions.ServiceScopes.ToHashSet(StringComparer.OrdinalIgnoreCase);
+				continue;
+			}
+
+			if (!sourceScopes.SetEquals(clientOptions.ServiceScopes)) {
+				throw new InvalidOperationException(
+					$"The remote clients '{sourceName}' and '{clientName}' are registered for " +
+					$"'{serviceUri}' with different ServiceScopes. The application-user call to " +
+					"that service requests its access token for the scopes those clients state, " +
+					"so they must state the same scopes.");
+			}
+
+		}
+
+		return sourceScopes is null ? [] : [.. sourceScopes];
 
 	}
 
