@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.5] - 2026-12-02
+
 ### Fixed
 
 - **The application-user call could be sent with a token for the wrong resource.**
