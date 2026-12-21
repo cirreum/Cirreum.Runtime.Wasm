@@ -13,7 +13,6 @@ public partial class Dialogs(INotificationState notificationState) {
 
 	void OpenDialogDraggableNoHeader() {
 		var options = DialogOptions.NoHeader
-			.WithPosition(DialogPosition.Top)
 			.WithModal()
 			.WithBackgroundCancel()
 			.WithDraggability(DefaultFocusType.First);
@@ -77,7 +76,7 @@ public partial class Dialogs(INotificationState notificationState) {
 			"600px");
 	}
 
-	async void OpenMultipleDialogs() {
+	async Task OpenMultipleDialogs() {
 
 		var options = DialogOptions.AsModal;
 
@@ -97,7 +96,7 @@ public partial class Dialogs(INotificationState notificationState) {
 
 	}
 
-	async void OpenQuestionPrompt() {
+	async Task OpenQuestionPrompt() {
 		var parameters = new ComponentParameters {
 			{ nameof(QuestionPrompt.QuestionText) ,"Are you sure?" }
 		};
@@ -317,19 +316,17 @@ public partial class Dialogs(INotificationState notificationState) {
 			return;
 		}
 		this.isUpdating = true;
-		this.StateHasChanged();
 
-		for (var i = 0; i < 101; i++) {
-			if (this.isOpen) {
-				this.uploadProgress = i;
-				this.Toastr.UpdateToast(CustomToastId);
-				await Task.Delay(100, this._cancel.Token);
-			}
+		// Reset cancels the token, which ends the loop without an error.
+		var token = this._cancel.Token;
+		for (var i = 0; i < 101 && this.isOpen && !token.IsCancellationRequested; i++) {
+			this.uploadProgress = i;
+			this.Toastr.UpdateToast(CustomToastId);
+			await Task.Delay(100, token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 		}
 
-		if (this.isOpen) {
+		if (this.isOpen && !token.IsCancellationRequested) {
 			this.isUpdating = false;
-			this.StateHasChanged();
 		}
 	}
 	private void ResetUploadFileProgressToast() {
@@ -338,6 +335,7 @@ public partial class Dialogs(INotificationState notificationState) {
 		}
 
 		this._cancel.Cancel();
+		this._cancel.Dispose();
 		this.uploadProgress = 0;
 		if (this.isOpen) {
 			this.Toastr.UpdateToast(CustomToastId);
@@ -345,7 +343,6 @@ public partial class Dialogs(INotificationState notificationState) {
 
 		this._cancel = new();
 		this.isUpdating = false;
-		this.StateHasChanged();
 	}
 	private void CloseUploadFileProgressToast() {
 		this.Toastr.Close(CustomToastId);

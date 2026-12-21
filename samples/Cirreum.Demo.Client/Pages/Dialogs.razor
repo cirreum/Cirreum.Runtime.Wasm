@@ -140,7 +140,7 @@
 			<button type="button" class="btn btn-secondary" @onclick="ShowCustomTitleDialog">Custom Title</button>
 		</Tooltip>
 
-		<Tooltip Title="opens a dialog with a render fragement">
+		<Tooltip Title="opens a dialog with a render fragment">
 			<button type="button" class="btn btn-secondary" @onclick="ShowFragmentDialog">Fragment</button>
 		</Tooltip>
 
@@ -195,7 +195,7 @@
 		<DropdownButton TItemType="ToastPosition"
 						IsDropMenu="false"
 						Text="@($"{SelectedToastPosition}")"
-						SelectedValue="@ToastPosition.BottomRight"
+						SelectedValue="@SelectedToastPosition"
 						SelectedValueChanged="OnToastPositionSelected"
 						ButtonOutlined="true"
 						ButtonColor="ButtonColor.Info">
@@ -524,7 +524,7 @@
 		<div class="bd-example m-0 border-0">
 			<div class="alert alert-warning alert-dismissible fade show" role="alert">
 				<strong>Holy guacamole!</strong> You should check in on some of those fields below.
-				<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+				<button type="button" class="btn-close" aria-label="Close"></button>
 			</div>
 		</div>
 
